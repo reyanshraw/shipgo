@@ -1,0 +1,55 @@
+name: 'shipgo PR guard'
+description: 'Secret scan and Conventional Commit policy for pull requests'
+author: 'reyanshraw'
+branding: { icon: shield, color: green }
+inputs:
+  base-ref:
+    description: 'Base branch to compare against (default: the PR base)'
+    required: false
+    default: ''
+  fail-on-secrets:
+    description: 'Fail the job when a possible secret is found'
+    required: false
+    default: 'true'
+  conventional-commits:
+    description: 'Fail when commits are not Conventional Commits'
+    required: false
+    default: 'true'
+  pr-title:
+    description: 'Also require the PR title to be a Conventional Commit'
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Run shipgo checks
+      shell: bash
+      env:
+        BASE_REF: ${{ inputs.base-ref || github.base_ref || 'main' }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        FAIL_SECRETS: ${{ inputs.fail-on-secrets }}
+        CC: ${{ inputs.conventional-commits }}
+        TITLE_CHECK: ${{ inputs.pr-title }}
+      run: |
+        set -uo pipefail
+        SG="${{ github.action_path }}/shipgo.sh"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        git fetch --no-tags --quiet origin "$BASE_REF" || true
+        status=0
+        echo "::group::Secret scan"
+        if ! bash "$SG" --no-color scan --range "origin/$BASE_REF...HEAD"; then
+          [ "$FAIL_SECRETS" = "true" ] && status=1
+        fi
+        echo "::endgroup::"
+        if [ "$CC" = "true" ]; then
+          echo "::group::Conventional Commits"
+          bash "$SG" --no-color lint-commits "origin/$BASE_REF..HEAD" || status=1
+          echo "::endgroup::"
+        fi
+        if [ "$TITLE_CHECK" = "true" ] && [ -n "$PR_TITLE" ]; then
+          if ! printf '%s' "$PR_TITLE" | grep -Eq '^[a-z]+(\([^)]+\))?!?: .+'; then
+            echo "::error::PR title must follow Conventional Commits: type(scope): summary"
+            status=1
+          fi
+        fi
+        exit $status

@@ -1,0 +1,141 @@
+.TH SHIPGO 1 "2026" "shipgo 1.1.0" "shipgo manual"
+.SH NAME
+shipgo \- safe, scriptable Git workflow tool
+.SH SYNOPSIS
+.B shipgo
+[\fIglobal options\fR] \fIcommand\fR [\fIargs\fR]
+.br
+.B shipgo
+(no arguments: interactive menu)
+.SH DESCRIPTION
+shipgo wraps everyday Git tasks (start, commit, push, sync, pull request, release, recover)
+with safety rails: it scans for secrets, blocks pushes to protected branches, saves a backup
+before rewriting history, and can emit JSON for scripts and AI agents.
+.PP
+It is a single bash script (bash 3.2 or newer) that needs only git. The GitHub CLI
+.BR gh (1)
+is used for pull requests and releases.
+.SH GLOBAL OPTIONS
+.TP
+.B \-\-json
+Print exactly one JSON object on standard output; human messages go to standard error.
+.TP
+.BR \-n ", " \-\-dry\-run
+Print each mutating git command instead of running it.
+.TP
+.BR \-y ", " \-\-yes
+Answer yes to confirmations (also SHIPGO_YES=1). Never unlocks a protected branch.
+.TP
+.B \-\-allow\-protected
+Allow an action on a protected branch (also SHIPGO_ALLOW_PROTECTED=1).
+.TP
+.B \-\-no\-scan
+Skip the secret scan for this run.
+.TP
+.BR \-q ", " \-\-quiet ", " \-\-no\-color
+Fewer messages; disable colour (NO_COLOR is honoured).
+.SH COMMANDS
+.SS Daily
+.TP
+.B dash
+Full-screen dashboard with status, branches and log panes.
+.TP
+.B status
+Branch, upstream, ahead/behind, staged/unstaged/untracked counts.
+.TP
+.BI start " name " [type]
+Create type/slug (feat, fix, docs, refactor, perf, test, build, ci, chore, hotfix) from the base branch.
+.TP
+.B commit \fR[\-m msg] [\-t type] [\-s scope] [\-a|\-A] [\-\-breaking]
+Make a Conventional Commit; infers one when no message is given.
+.TP
+.BR push ", " sync ", " pull
+Scanned push; fetch + rebase + push; pull with rebase and autostash.
+.TP
+.BR pr ", " draft\-pr ", " mr
+Open a GitHub pull request, a draft, or a GitLab merge request.
+.TP
+.BR checks ", " merge
+PR checklist (draft, conflicts, CI, review) and a merge that requires it to pass.
+.TP
+.BR rebase ", " conflicts
+Rebase onto origin/base; guided help while a rebase, merge or cherry-pick is stopped.
+.TP
+.BR stale ", " standup ", " lint\-commits
+Merged/idle branches; what you committed recently; Conventional Commit check.
+.SS Safety and recovery
+.TP
+.B scan \fR[\-\-all|\-\-push|\-\-range A...B]
+Search for credentials; prints file:line only. Exit status 3 when found.
+.TP
+.BR undo ", " amend ", " force
+Soft-undo, amend, and force-with-lease. Each saves a backup first.
+.TP
+.BR recover ", " backups ", " restore
+Browse the reflog; list and restore automatic backups into a new branch.
+.TP
+.B hooks install|uninstall|status
+Install pre-commit, commit-msg and pre-push hooks.
+.TP
+.B identity \fR[sign ssh|gpg]
+Check name, email and signing; enable commit signing.
+.SS Releases
+.TP
+.B next\-version
+Suggest the next semantic version from commit history.
+.TP
+.B changelog \fR[from] [to]
+Markdown notes from Conventional Commits.
+.TP
+.B release \fRversion|auto|major|minor|patch
+Update CHANGELOG.md, tag, push, and publish a GitHub release.
+.SS Other
+.BR up ", " all ", " tags ", " dry ", " del ", " remote ", " fetch ", " prune ", " cleanup ", " wip ", " stash ", "
+.BR info ", " log ", " branches ", " whoami ", " doctor ", " ping ", " open ", " compare ", " config ", " init\-config ", " upgrade ", " help ", " man ", " version .
+Run
+.B shipgo help \fItopic\fR
+for details.
+.SH CONFIGURATION
+Settings live in ~/.shipgorc as KEY="value" lines (parsed, never executed). A repository may add
+.B .shipgo.yml
+with KEY: value lines; it can only tighten safety. Keys: DEFAULT_REMOTE, DEFAULT_BASE,
+PROTECTED_BRANCHES (globs allowed), PROTECT_PUSH (confirm|block|allow), CONFIRM_FORCE,
+SECRET_SCAN, AUTO_BRANCH, STRICT_COMMITS, CHANGELOG_FILE, REQUIRE_SIGNING, ALLOWED_EMAILS, MERGE_METHOD.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Error.
+.TP
+.B 2
+Usage error.
+.TP
+.B 3
+Blocked by a safety rule (protected branch, secret found, identity, dirty tree).
+.TP
+.B 4
+Aborted at a confirmation prompt.
+.SH FILES
+.TP
+.I ~/.shipgorc
+User configuration.
+.TP
+.I .shipgo.yml
+Per-repository configuration (tighten-only).
+.TP
+.I refs/shipgo/backup/*
+Automatic backups created before history is rewritten.
+.SH EXAMPLES
+.nf
+shipgo start "add dark mode"
+shipgo commit \-A
+shipgo push
+shipgo pr && shipgo checks && shipgo merge
+shipgo release auto
+shipgo \-\-json \-\-yes scan \-\-push
+.fi
+.SH SEE ALSO
+.BR git (1),
+.BR gh (1)

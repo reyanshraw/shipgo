@@ -1,0 +1,12 @@
+{
+  "name": "shipgo-cli",
+  "version": "1.1.0",
+  "description": "Safe, scriptable Git workflow CLI: secret scan, smart commits, releases, recovery",
+  "bin": { "shipgo": "bin/shipgo.js" },
+  "files": ["bin", "shipgo.sh", "shipgo-completion.bash", "man"],
+  "scripts": { "prepack": "cp ../../shipgo.sh ../../shipgo-completion.bash . && mkdir -p man && cp ../../man/shipgo.1 man/" },
+  "keywords": ["git", "cli", "workflow", "release", "secrets"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/reyanshraw/shipgo.git" },
+  "engines": { "node": ">=14" }
+}

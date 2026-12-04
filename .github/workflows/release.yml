@@ -1,0 +1,27 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure a GitHub release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # `shipgo release` normally creates it; this covers plain `git push --tags`.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+      - name: Build checksums
+        run: |
+          mkdir -p dist
+          cp shipgo.sh shipgo.ps1 shipgo.bat shipgo-completion.bash install.sh dist/
+          cp man/shipgo.1 dist/
+          ./scripts/dist-manifests.sh dist SHA256SUMS
+      - name: Upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber

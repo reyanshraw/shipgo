@@ -1,0 +1,16 @@
+{
+  "version": "1.1.0",
+  "description": "Safe, scriptable Git workflow CLI (runs via Git for Windows)",
+  "homepage": "https://github.com/reyanshraw/shipgo",
+  "license": "MIT",
+  "depends": "git",
+  "url": "https://github.com/reyanshraw/shipgo/archive/refs/tags/v1.1.0.zip",
+  "hash": "REPLACE_WITH_SHA256_OF_ZIP",
+  "extract_dir": "shipgo-1.1.0",
+  "bin": "shipgo.ps1",
+  "checkver": "github",
+  "autoupdate": {
+    "url": "https://github.com/reyanshraw/shipgo/archive/refs/tags/v$version.zip",
+    "extract_dir": "shipgo-$version"
+  }
+}
